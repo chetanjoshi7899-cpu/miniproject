@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
+
 export default function TrackComplaintPage() {
   const { complaintId: paramId } = useParams();
   const navigate = useNavigate();
@@ -33,6 +34,24 @@ export default function TrackComplaintPage() {
   const [error, setError] = useState('');
   const [commentText, setCommentText] = useState('');
   const [postingComment, setPostingComment] = useState(false);
+  const BACKEND_ORIGIN = 'https://civiclens-backend-zyyd.onrender.com';
+
+const getImageUrl = (url) => {
+  if (!url) return '';
+
+  try {
+    const parsedUrl = new URL(url, BACKEND_ORIGIN);
+
+    if (parsedUrl.pathname.startsWith('/uploads/')) {
+      return `${BACKEND_ORIGIN}${parsedUrl.pathname}${parsedUrl.search}`;
+    }
+
+    return parsedUrl.href;
+  } catch {
+    return `${BACKEND_ORIGIN}/${String(url).replace(/^\/+/, '')}`;
+  }
+};
+
 
   const loadComplaint = useCallback(async (id) => {
     if (!id) return;
@@ -331,12 +350,13 @@ export default function TrackComplaintPage() {
                       {complaint.beforeImages?.length > 0 ? (
                         <div className="space-y-2">
                           {complaint.beforeImages.map((img, i) => (
-                            <img
-                              key={i}
-                              src={img.url}
-                              alt="Before evidence"
-                              className="w-full h-44 object-cover rounded-lg border border-slate-200"
-                            />
+                           <img
+  key={i}
+  src={getImageUrl(img.url)}
+  alt="Before evidence"
+  loading="lazy"
+  className="w-full h-44 object-cover rounded-lg border border-slate-200"
+/>
                           ))}
                         </div>
                       ) : (
@@ -354,11 +374,12 @@ export default function TrackComplaintPage() {
                         <div className="space-y-2">
                           {complaint.afterImages.map((img, i) => (
                             <img
-                              key={i}
-                              src={img.url}
-                              alt="After completion proof"
-                              className="w-full h-44 object-cover rounded-lg border border-emerald-200"
-                            />
+  key={i}
+  src={getImageUrl(img.url)}
+  alt="After completion proof"
+  loading="lazy"
+  className="w-full h-44 object-cover rounded-lg border border-emerald-200"
+/>
                           ))}
                         </div>
                       ) : (
@@ -465,3 +486,22 @@ export default function TrackComplaintPage() {
     </div>
   );
 }
+const BACKEND_ORIGIN = 'https://civiclens-backend-zyyd.onrender.com';
+
+const getImageUrl = (url) => {
+  if (!url) return '';
+
+  try {
+    const parsedUrl = new URL(url, BACKEND_ORIGIN);
+
+    // Force uploaded images to load from the backend
+    if (parsedUrl.pathname.startsWith('/uploads/')) {
+      return `${BACKEND_ORIGIN}${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
+    }
+
+    return parsedUrl.href;
+  } catch {
+    return `${BACKEND_ORIGIN}/${String(url).replace(/^\/+/, '')}`;
+  }
+};
+
