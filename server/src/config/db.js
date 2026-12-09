@@ -15,7 +15,7 @@ async function connectDB() {
 
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri);
-  console.log(`MongoDB connected: ${useMemory ? 'in-memory mongod' : uri}`);
+ console.log(`MongoDB connected: ${useMemory ? 'in-memory mongod' : uri}`);
   return mongoose.connection;
 }
 
