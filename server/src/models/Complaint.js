@@ -90,6 +90,65 @@ const complaintSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Complaint Escalation
+escalation: {
+  level: {
+    type: Number,
+    default: 0,
+  },
+  isEscalated: {
+    type: Boolean,
+    default: false,
+  },
+  lastEscalatedAt: {
+    type: Date,
+    default: null,
+  },
+  reason: {
+    type: String,
+    default: '',
+  },
+},
+        // AI Complaint Verification
+    aiVerification: {
+      status: {
+        type: String,
+        enum: ['Pending', 'Analyzed', 'Needs Review', 'Failed'],
+        default: 'Pending',
+      },
+      riskScore: {
+        type: Number,
+        min: 0,
+        max: 100,
+        default: null,
+      },
+      flags: {
+        type: [String],
+        default: [],
+      },
+      analysis: {
+        type: String,
+        default: '',
+      },
+      analyzedAt: {
+        type: Date,
+        default: null,
+      },
+      reviewedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+      },
+      reviewedAt: {
+        type: Date,
+        default: null,
+      },
+      adminDecision: {
+        type: String,
+        enum: ['Verified', 'Rejected', 'Needs More Evidence', null],
+        default: null,
+      },
+    },
     citizen: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
