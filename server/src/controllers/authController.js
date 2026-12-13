@@ -4,6 +4,7 @@ const Staff = require('../models/Staff');
 const ActivityLog = require('../models/ActivityLog');
 const { signToken } = require('../middleware/auth');
 const { logActivity } = require('../utils/activityLogger');
+const { sendEmail } = require('../utils/emailService');
 
 function validatePasswordStrength(password) {
   if (typeof password !== 'string' || password.length < 8) {
@@ -42,13 +43,24 @@ function formatSafeUser(user, staffProfile = null) {
       : null,
   };
 }
-
 exports.register = async (req, res, next) => {
+  let createdUser = null;
+
   try {
     const { name, email, password, phone = '', address = '' } = req.body;
 
     if (!name || !email || !password) {
-      return res.status(400).json({ message: 'Name, email, and password are required.' });
+      return res.status(400).json({
+        message: 'Name, email, and password are required.',
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: 'Please provide a valid email address.',
+      });
     }
 
     const passwordError = validatePasswordStrength(password);
@@ -56,44 +68,120 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({ message: passwordError });
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase().trim() });
+    const existing = await User.findOne({ email: normalizedEmail });
+
     if (existing) {
-      return res.status(409).json({ message: 'An account with this email already exists.' });
+      return res.status(409).json({
+        message: 'An account with this email already exists.',
+      });
     }
 
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+
+    const hashedVerificationToken = crypto
+      .createHash('sha256')
+      .update(verificationToken)
+      .digest('hex');
+
     const passwordHash = await User.hashPassword(password);
-    const user = await User.create({
+
+    createdUser = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       passwordHash,
       phone: String(phone).trim(),
       address: String(address).trim(),
-      role: 'citizen', // Self-registration is strictly citizen role
-      lastLoginAt: new Date(),
+      role: 'citizen',
+      isEmailVerified: false,
+      emailVerificationToken: hashedVerificationToken,
+      emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+
+    const verificationLink =
+      `${process.env.CLIENT_URL}/verify-email?token=${verificationToken}`;
+
+    await sendEmail({
+      to: normalizedEmail,
+      subject: 'Verify your CivicLens account',
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2>Welcome to CivicLens!</h2>
+          <p>Hello ${name.trim()},</p>
+          <p>Please verify your email address by clicking the button below.</p>
+          <a href="${verificationLink}"
+             style="display:inline-block;padding:12px 24px;
+             background:#2563eb;color:white;text-decoration:none;
+             border-radius:6px;">
+            Verify Email
+          </a>
+          <p>This link expires in 24 hours.</p>
+          <p>If you did not create this account, please ignore this email.</p>
+        </div>
+      `,
     });
 
     await logActivity({
-      actor: user._id,
-      actorName: user.name,
-      actorRole: user.role,
+      actor: createdUser._id,
+      actorName: createdUser.name,
+      actorRole: createdUser.role,
       actionType: 'REGISTER',
       targetType: 'User',
-      targetId: user._id,
-      summary: `New citizen account registered (${user.email})`,
+      targetId: createdUser._id,
+      summary: `New citizen account registered (${createdUser.email})`,
       req,
     });
 
-    const token = signToken(user);
     res.status(201).json({
-      message: 'Registration successful.',
-      token,
-      user: formatSafeUser(user),
+      message: 'Registration successful. Please check your email to verify your account.',
+      emailVerificationRequired: true,
+    });
+  } catch (err) {
+    if (createdUser) {
+      await User.findByIdAndDelete(createdUser._id).catch(() => {});
+    }
+
+    next(err);
+  }
+};
+exports.verifyEmail = async (req, res, next) => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({
+        message: 'Verification token is required.',
+      });
+    }
+
+    const hashedToken = crypto
+      .createHash('sha256')
+      .update(token)
+      .digest('hex');
+
+    const user = await User.findOne({
+      emailVerificationToken: hashedToken,
+      emailVerificationExpires: { $gt: new Date() },
+    }).select('+emailVerificationToken +emailVerificationExpires');
+
+    if (!user) {
+      return res.status(400).json({
+        message: 'Verification link is invalid or has expired.',
+      });
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerificationToken = null;
+    user.emailVerificationExpires = null;
+
+    await user.save();
+
+    res.json({
+      message: 'Email verified successfully! You can now log in.',
     });
   } catch (err) {
     next(err);
   }
 };
-
 exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -118,6 +206,12 @@ exports.login = async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
+    if (user.isEmailVerified === false) {
+  return res.status(403).json({
+    message: 'Please verify your email address before logging in.',
+    emailVerificationRequired: true,
+  });
+}
 
     user.lastLoginAt = new Date();
     await user.save();

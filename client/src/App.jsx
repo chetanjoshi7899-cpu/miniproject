@@ -8,6 +8,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import CitizenDashboard from './pages/CitizenDashboard';
 import ReportIssuePage from './pages/ReportIssuePage';
@@ -28,6 +29,7 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/map" element={<PublicMapPage />} />
           <Route path="/track" element={<TrackComplaintPage />} />

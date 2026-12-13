@@ -78,15 +78,26 @@ export default function AuthPage() {
     }
     setSubmitting(true);
     try {
-      await register({
+            const result = await register({
         name: regData.name,
         email: regData.email,
         phone: regData.phone,
         address: regData.address,
         password: regData.password,
       });
-      toast.success('Citizen account created successfully!');
-      navigate('/dashboard', { replace: true });
+
+      setSuccess(
+        result.message || 'Registration successful. Please check your email to verify your account.'
+      );
+
+      setMode('login');
+      setLoginData((prev) => ({
+        ...prev,
+        email: regData.email,
+        password: '',
+      }));
+
+      toast.success('Registration successful! Check your email.');
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed.');
     } finally {

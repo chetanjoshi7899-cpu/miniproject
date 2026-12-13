@@ -72,13 +72,10 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (payload) => {
-    const { data } = await api.post('/auth/register', payload);
-    localStorage.setItem('civiclens_token', data.token);
-    localStorage.setItem('civiclens_user', JSON.stringify(data.user));
-    setUser(data.user);
-    setUnreadCount(0);
-    return data.user;
-  };
+  const { data } = await api.post('/auth/register', payload);
+  setUnreadCount(0);
+  return data;
+};
 
   const updateUserLocal = (updatedUser) => {
     setUser(updatedUser);

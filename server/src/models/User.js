@@ -19,6 +19,20 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
     },
+    isEmailVerified: {
+  type: Boolean,
+  default: true,
+},
+emailVerificationToken: {
+  type: String,
+  select: false,
+  default: null,
+},
+emailVerificationExpires: {
+  type: Date,
+  select: false,
+  default: null,
+},
     passwordHash: {
       type: String,
       required: true,

@@ -8,6 +8,17 @@ process.env.USE_IN_MEMORY_DB = 'true';
 process.env.JWT_SECRET = 'test_secret_civiclens_2026';
 process.env.NODE_ENV = 'test';
 
+let verificationToken = '';
+
+const emailService = require('../src/utils/emailService');
+
+emailService.sendEmail = async ({ html }) => {
+  const match = html.match(/\/verify-email\?token=([a-f0-9]+)/);
+  verificationToken = match ? match[1] : '';
+
+  return { messageId: 'test-email' };
+};
+
 const app = require('../src/app');
 const { connectDB, disconnectDB } = require('../src/config/db');
 const { seedDatabase } = require('../src/seeds/seedData');
@@ -82,9 +93,23 @@ test('Auth & Dedicated Admin Login: Enforces password strength & separates Admin
     address: 'Ward 9',
   });
   assert.equal(regRes.statusCode, 201);
-  assert.equal(regRes.body.user.role, 'citizen');
-  newCitizenId = regRes.body.user.id;
-  assert.ok(regRes.body.token);
+assert.equal(regRes.body.emailVerificationRequired, true);
+assert.ok(verificationToken, 'Verification email should contain a token');
+
+const verifyRes = await request(app)
+  .post('/api/auth/verify-email')
+  .send({ token: verificationToken });
+
+assert.equal(verifyRes.statusCode, 200);
+assert.match(verifyRes.body.message, /verified successfully/i);
+
+const newCitizen = await require('../src/models/User').findOne({
+  email: 'newcitizen@example.com',
+});
+
+assert.ok(newCitizen);
+assert.equal(newCitizen.isEmailVerified, true);
+newCitizenId = newCitizen._id.toString();
 
   const citizenLogin = await request(app).post('/api/auth/login').send({
     email: 'citizen@civiclens.gov',
