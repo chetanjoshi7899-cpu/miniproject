@@ -412,10 +412,11 @@ const [locationResults, setLocationResults] = useState([]);
     />
 
     <button
-      type="submit"
-      disabled={searchingLocation}
-      className="civic-btn-primary px-3"
-    >
+  type="button"
+  onClick={searchLocation}
+  disabled={searchingLocation}
+  className="civic-btn-primary px-3"
+>
       <Search className="h-4 w-4" />
       {searchingLocation ? 'Searching...' : 'Search'}
     </button>
