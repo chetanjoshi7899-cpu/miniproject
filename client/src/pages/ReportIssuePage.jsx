@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   LocateFixed,
+  Search,
   Upload,
   X,
   AlertTriangle,
@@ -32,6 +33,9 @@ export default function ReportIssuePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdComplaint, setCreatedComplaint] = useState(null);
+  const [locationSearch, setLocationSearch] = useState('');
+const [searchingLocation, setSearchingLocation] = useState(false);
+const [locationResults, setLocationResults] = useState([]);
 
   const handleFileChange = (e) => {
     const selected = Array.from(e.target.files || []);
@@ -69,6 +73,58 @@ export default function ReportIssuePage() {
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
+  };
+    // Search for a location using OpenStreetMap
+  const searchLocation = async (e) => {
+    e.preventDefault();
+
+    if (!locationSearch.trim()) {
+      setGpsStatus('Please enter a place name to search.');
+      return;
+    }
+
+    setSearchingLocation(true);
+    setLocationResults([]);
+    setGpsStatus('');
+
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(locationSearch)}`
+      );
+
+      if (!response.ok) {
+        throw new Error('Location search failed.');
+      }
+
+      const results = await response.json();
+
+      if (results.length === 0) {
+        setGpsStatus('No locations found. Try a different search.');
+      } else {
+        setLocationResults(results);
+      }
+    } catch (err) {
+      setGpsStatus('Unable to search locations. Please try again.');
+    } finally {
+      setSearchingLocation(false);
+    }
+  };
+
+  // Select a location from search results
+  const selectSearchLocation = (place) => {
+    const lat = Number(Number(place.lat).toFixed(6));
+    const lng = Number(Number(place.lon).toFixed(6));
+
+    setForm((prev) => ({
+      ...prev,
+      lat,
+      lng,
+      address: place.display_name,
+    }));
+
+    setLocationSearch(place.display_name);
+    setLocationResults([]);
+    setGpsStatus('Location selected successfully!');
   };
 
   const submitFinalComplaint = async () => {
@@ -340,12 +396,56 @@ export default function ReportIssuePage() {
                 </div>
               )}
 
-              <ComplaintMap
-                selectionMode
-                selectedPosition={{ lat: form.lat, lng: form.lng }}
-                onLocationSelect={(lat, lng) => setForm((prev) => ({ ...prev, lat, lng }))}
-                height="360px"
-              />
+             {/* Search for another location */}
+<form onSubmit={searchLocation} className="space-y-2">
+  <label className="block text-xs font-bold uppercase text-slate-700">
+    Search Any Location
+  </label>
+
+  <div className="flex gap-2">
+    <input
+      type="text"
+      value={locationSearch}
+      onChange={(e) => setLocationSearch(e.target.value)}
+      placeholder="e.g. Belagavi Railway Station"
+      className="civic-input flex-1 min-w-0"
+    />
+
+    <button
+      type="submit"
+      disabled={searchingLocation}
+      className="civic-btn-primary px-3"
+    >
+      <Search className="h-4 w-4" />
+      {searchingLocation ? 'Searching...' : 'Search'}
+    </button>
+  </div>
+
+  {locationResults.length > 0 && (
+    <div className="rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+      {locationResults.map((place) => (
+        <button
+          key={place.place_id}
+          type="button"
+          onClick={() => selectSearchLocation(place)}
+          className="block w-full px-3 py-3 text-left text-xs text-slate-700 hover:bg-teal-50"
+        >
+          {place.display_name}
+        </button>
+      ))}
+    </div>
+  )}
+</form>
+
+{/* Interactive map */}
+<ComplaintMap
+  selectionMode
+  selectedPosition={{ lat: form.lat, lng: form.lng }}
+  onLocationSelect={(lat, lng) =>
+    setForm((prev) => ({ ...prev, lat, lng }))
+  }
+  height="360px"
+/>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
