@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import ComplaintMap from '../components/ComplaintMap';
+import BeforeAfterSlider from '../components/BeforeAfterSlider';
 import { StatusBadge, PriorityBadge } from '../components/StatusBadge';
 import { TableSkeleton } from '../components/SkeletonLoader';
 import { COMPLAINT_STATUSES } from '../constants/civicData';
@@ -340,6 +341,19 @@ const getImageUrl = (url) => {
                   <div className="flex items-center gap-2">
                     <ImageIcon className="h-5 w-5 text-teal-600" />
                     <h3 className="text-base font-bold text-navy-900">Before & After Photographs</h3>
+                    {complaint.beforeImages?.length > 0 &&
+  complaint.afterImages?.length > 0 && (
+    <div className="space-y-2">
+      <h4 className="text-sm font-semibold text-slate-700">
+        Interactive Before & After Comparison
+      </h4>
+
+      <BeforeAfterSlider
+        beforeImage={getImageUrl(complaint.beforeImages[0].url)}
+        afterImage={getImageUrl(complaint.afterImages[0].url)}
+      />
+    </div>
+  )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
