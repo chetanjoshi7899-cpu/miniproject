@@ -76,7 +76,7 @@ const [locationResults, setLocationResults] = useState([]);
   };
     // Search for a location using OpenStreetMap
   const searchLocation = async (e) => {
-    e.preventDefault();
+  e?.preventDefault();
 
     if (!locationSearch.trim()) {
       setGpsStatus('Please enter a place name to search.');
@@ -397,7 +397,7 @@ const [locationResults, setLocationResults] = useState([]);
               )}
 
              {/* Search for another location */}
-<form onSubmit={searchLocation} className="space-y-2">
+<div className="space-y-2">
   <label className="block text-xs font-bold uppercase text-slate-700">
     Search Any Location
   </label>
@@ -435,7 +435,7 @@ const [locationResults, setLocationResults] = useState([]);
       ))}
     </div>
   )}
-</form>
+</div>
 
 {/* Interactive map */}
 <ComplaintMap
