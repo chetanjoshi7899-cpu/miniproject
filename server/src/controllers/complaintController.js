@@ -75,9 +75,9 @@ exports.createComplaint = async (req, res, next) => {
     }
 
     const beforeImages = (req.files || []).map((file) => ({
-      url: `/uploads/${file.filename}`,
-      filename: file.filename,
-    }));
+  url: file.path,
+  filename: file.filename,
+}));
 
     const deptCode = suggestDepartmentCode(category);
     const suggestedDept = await Department.findOne({ code: deptCode }).select('_id name code');

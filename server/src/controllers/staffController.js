@@ -88,9 +88,9 @@ exports.updateTaskProgress = async (req, res, next) => {
     const nextStatus = status || complaint.status;
 
     const newAfterImages = (req.files || []).map((file) => ({
-      url: `/uploads/${file.filename}`,
-      filename: file.filename,
-    }));
+  url: file.path,
+  filename: file.filename,
+}));
 
     if (newAfterImages.length > 0) {
       complaint.afterImages.push(...newAfterImages);
